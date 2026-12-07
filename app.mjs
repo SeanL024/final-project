@@ -52,6 +52,8 @@ function element(tag, content, attributes = {}) {
 function button(label, action) {
   const node = element('button', label, { type: 'button' });
   node.addEventListener('click', action);
+  if (label.startsWith('+')) node.classList.add('primary');
+  if (/^(Delete|Reset)/.test(label)) node.classList.add('danger');
   return node;
 }
 
@@ -178,12 +180,13 @@ function calculator(course) {
     }));
     return [grade, contribution];
   });
-  section.append(element('h2', 'Grade calculator'), metrics, grid.wrapper, warning,
-    button('+ Add category', () => {
+  const controls = element('div', '', { class: 'calculator-actions' });
+  controls.append(button('+ Add category', () => {
       course.categories.push({ name: '', earned: '', maximum: '', weight: '' });
       render();
     }), field('Extra credit (percentage points)', course.extraCredit,
       value => { course.extraCredit = value === '' ? 0 : value; }, { type: 'number' }));
+  section.append(element('h2', 'Grade calculator'), metrics, grid.wrapper, warning, controls);
   section.refresh = calculation => {
     const values = [calculation.final, calculation.current, calculation.earned, calculation.maximum];
     results.forEach((node, index) => { node.textContent = percent(values[index]); });
@@ -205,6 +208,7 @@ function courseCard(quarter, course) {
   const card = element('details', '', { class: 'course' });
   card.open = opened.has(course.id);
   card.addEventListener('toggle', () => {
+    if (!card.isConnected) return;
     if (card.open) opened.add(course.id);
     else opened.delete(course.id);
   });
@@ -224,6 +228,7 @@ function courseCard(quarter, course) {
   const policy = element('details', '', { class: 'policy' });
   policy.open = policiesOpened.has(course.id);
   policy.addEventListener('toggle', () => {
+    if (!policy.isConnected) return;
     if (policy.open) policiesOpened.add(course.id);
     else policiesOpened.delete(course.id);
   });
@@ -306,11 +311,13 @@ function render(save = true) {
     if (page.id === active) tab.setAttribute('aria-current', 'page');
     return tab;
   }));
-  navigation.append(addNamed('+ Add quarter', name => {
+  const addQuarter = addNamed('+ Add quarter', name => {
     const quarter = createQuarter(name);
     state.quarters.push(quarter);
     active = quarter.id;
-  }));
+  });
+  addQuarter.classList.add('add-quarter');
+  navigation.append(addQuarter);
   view.replaceChildren(element('h1', pages.find(page => page.id === active).name, { id: 'view-title' }));
   const quarter = state.quarters.find(item => item.id === active);
   if (quarter) renderQuarter(quarter);
@@ -393,6 +400,22 @@ settings.addEventListener('click', () => {
   document.body.append(dialog);
   dialog.addEventListener('close', () => dialog.remove(), { once: true });
   dialog.showModal();
+});
+
+const theme = document.querySelector('#theme');
+let preference;
+try { preference = localStorage.getItem('gradetrack.theme'); } catch { /* Use the system preference. */ }
+
+function applyTheme(dark) {
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  theme.setAttribute('aria-pressed', String(dark));
+}
+
+applyTheme(preference ? preference === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
+theme.addEventListener('click', () => {
+  const dark = theme.getAttribute('aria-pressed') !== 'true';
+  applyTheme(dark);
+  try { localStorage.setItem('gradetrack.theme', dark ? 'dark' : 'light'); } catch { /* Keep the current theme. */ }
 });
 
 render(false);
