@@ -4,8 +4,6 @@ GradeTrack is a browser-based academic workbook for tracking weighted course gra
 
 [Open GradeTrack](https://seanl024.github.io/final-project/) · [Illustrated guide](https://seanl024.github.io/final-project/docs/) · [Source repository](https://github.com/SeanL024/final-project)
 
-The Pages links are the intended publication URLs.
-
 ## Run locally
 
 From the repository root, serve the static files with Python 3.
@@ -53,12 +51,14 @@ GradeTrack saves academic records and the GPA scale in browser localStorage. Sto
 
 ## Tests
 
-Use Node.js 22 or newer.
+Node.js 22 or newer is required only to run the automated tests. The app runs in the browser.
 
 ```sh
 node --test
 ```
 
-## GitHub Pages and submission
+## Deployment
 
-The application is at the repository root and the guide is under `docs/`. The `.nojekyll` file makes Pages serve the files directly. After approving publication, push the commits to the public repository and configure **Settings → Pages → Deploy from a branch → main → / (root)**. Verify the app and guide links above before submitting [submission.txt](submission.txt) on Gradescope. Keep the published app available until final grades are submitted.
+GradeTrack is a static site with the app at the repository root and the guide under `docs/`. You can serve the repository root with any static web host.
+
+To deploy a fork on GitHub Pages, open **Settings → Pages** in the fork. Under **Build and deployment**, choose **Deploy from a branch**, select **main** and **/ (root)**, and save. Keep the `.nojekyll` file so Pages serves the static files directly. Once deployment completes, open the site URL shown in Pages settings and select **Guide** to open the documentation. [GitHub Pages setup instructions](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
