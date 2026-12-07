@@ -25,9 +25,21 @@ Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/). No build or dependencies 
 5. Use **Letter grade thresholds** to match a course policy. For an **In progress** course, enter a **Projected letter grade** or let the calculator supply one once all categories have scores and a valid configuration.
 6. For a **Planned** course, enter a hypothetical **Planned letter grade**. Open **Cumulative** to compare your graded, projected, and planned GPAs. In **Settings**, customize the GPA scale, export or import JSON backups, reload the demo, or reset records.
 
-![Cumulative view with fictional records](docs/images/cumulative.png)
+## Screenshots
 
-![Expanded weighted course grade calculator](docs/images/course-calculator.png)
+All screenshots use GradeTrack’s fictional demo records.
+
+**Cumulative overview in light mode**
+
+![Graded GPA of 3.663, projected GPA of 3.727, and planned GPA of 3.722, with units shown for each](docs/images/cumulative.png)
+
+**Fall 2025 quarter in dark mode**
+
+![Fall 2025 quarter showing two-decimal GPAs, 11 total units, and three course cards](docs/images/quarter.png)
+
+**Detailed course calculator in light mode**
+
+![Intro to Data Analysis with a final grade of 94.02% and four weighted categories](docs/images/course-calculator.png)
 
 ## How calculations work
 
