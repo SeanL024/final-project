@@ -1,3 +1,4 @@
+import { calculateCourse } from './grades.mjs';
 import { createQuarter, createCourse, moveQuarter } from './model.mjs';
 
 const navigation = document.querySelector('#navigation');
@@ -51,6 +52,70 @@ function addNamed(label, action) {
   });
 }
 
+const percent = value => value === null ? '—' : `${value.toFixed(2)}%`;
+
+function table(headers) {
+  const node = element('table', '');
+  const head = node.createTHead().insertRow();
+  for (const label of headers) head.append(element('th', label, { scope: 'col' }));
+  const wrapper = element('div', '', { class: 'table-scroll' });
+  wrapper.append(node);
+  return { wrapper, body: node.createTBody() };
+}
+
+function calculator(course) {
+  const section = element('section', '', { 'aria-label': 'Course grade calculator' });
+  const grid = table(['Category', 'Earned points', 'Maximum points', 'Weight (%)', 'Category grade', 'Weighted contribution', 'Actions']);
+  const metrics = element('div', '', { class: 'metrics' });
+  const results = ['Final grade', 'Current grade', 'Weighted points earned', 'Maximum achievable'].map(label => {
+    const group = element('div', '', { class: 'metric' });
+    const value = element('strong', '—');
+    group.append(element('span', label), value);
+    metrics.append(group);
+    return value;
+  });
+  const warning = element('p', '', { class: 'warning', role: 'status' });
+  const rowOutputs = course.categories.map((category, index) => {
+    const row = grid.body.insertRow();
+    const fields = [['Category', 'name'], ['Earned points', 'earned'], ['Maximum points', 'maximum'], ['Weight (%)', 'weight']];
+    for (const [label, key] of fields) {
+      const control = field(label, category[key], value => { category[key] = value; },
+        { type: key === 'name' ? 'text' : 'number' });
+      control.firstChild.replaceWith(element('span', `${label}, row ${index + 1}`, { class: 'sr-only' }));
+      row.insertCell().append(control);
+    }
+    const grade = row.insertCell();
+    const contribution = row.insertCell();
+    row.insertCell().append(button('Remove', () => {
+      if (!window.confirm('Remove this grading category?')) return;
+      course.categories.splice(index, 1);
+      render();
+    }));
+    return [grade, contribution];
+  });
+  section.append(element('h2', 'Grade calculator'), metrics, grid.wrapper, warning,
+    button('+ Add category', () => {
+      course.categories.push({ name: '', earned: '', maximum: '', weight: '' });
+      render();
+    }), field('Extra credit (percentage points)', course.extraCredit,
+      value => { course.extraCredit = value === '' ? 0 : value; }, { type: 'number' }));
+  section.refresh = calculation => {
+    const values = [calculation.final, calculation.current, calculation.earned, calculation.maximum];
+    results.forEach((node, index) => { node.textContent = percent(values[index]); });
+    calculation.rows.forEach((row, index) => {
+      rowOutputs[index][0].textContent = percent(row.percent);
+      rowOutputs[index][1].textContent = percent(row.contribution);
+    });
+    const messages = [`Total weight: ${Number(calculation.weight.toFixed(6))}%`];
+    if (!calculation.validWeights) messages.push('Weights must total 100%.');
+    if (calculation.rows.some(row => !row.valid)) messages.push('Enter positive maximum points and valid weights for every category.');
+    warning.textContent = messages.join(' · ');
+    warning.classList.toggle('warning', !calculation.validWeights || calculation.rows.some(row => !row.valid));
+  };
+  section.dataset.calculator = course.id;
+  return section;
+}
+
 function courseCard(quarter, course) {
   const card = element('details', '', { class: 'course' });
   card.open = opened.has(course.id);
@@ -64,7 +129,7 @@ function courseCard(quarter, course) {
     field('Course name', course.name, value => { course.name = value.trim() || 'Untitled course'; }),
     field('Units', course.units, value => { course.units = value === '' ? 0 : value; }, { type: 'number' }),
   );
-  body.append(fields, button('Delete course', () => {
+  body.append(fields, calculator(course), button('Delete course', () => {
     if (!window.confirm(`Delete “${course.name}”?`)) return;
     quarter.courses = quarter.courses.filter(item => item !== course);
     opened.delete(course.id);
@@ -103,7 +168,10 @@ function refresh() {
   document.querySelector('#quarter-summary').textContent = `${units} units · ${quarter.courses.length} courses`;
   for (const summary of view.querySelectorAll('[data-course]')) {
     const course = quarter.courses.find(item => item.id === summary.dataset.course);
-    summary.textContent = `${course.name} · ${course.units} units`;
+    const result = calculateCourse(course.categories, course.extraCredit);
+    const score = result.final === null ? `Current ${percent(result.current)}` : `Final ${percent(result.final)}`;
+    summary.textContent = `${course.name} · ${course.units} units · ${score}`;
+    summary.parentElement.querySelector('[data-calculator]').refresh(result);
   }
 }
 

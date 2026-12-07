@@ -3,7 +3,7 @@ export function createQuarter(name) {
 }
 
 export function createCourse(name) {
-  return { id: crypto.randomUUID(), name, units: 4 };
+  return { id: crypto.randomUUID(), name, units: 4, categories: [], extraCredit: 0 };
 }
 
 export function moveQuarter(quarters, index, offset) {
