@@ -35,6 +35,7 @@ function replaceRecords(records, message) {
   active = null;
   opened.clear();
   policiesOpened.clear();
+  calculatorsOpened.clear();
   storageReady = true;
   announce(message);
   persist();
@@ -82,6 +83,7 @@ function field(label, value, update, options = {}) {
 
 const opened = new Set();
 const policiesOpened = new Set();
+const calculatorsOpened = new Set();
 
 function addNamed(label, action) {
   return button(label, () => {
@@ -194,14 +196,18 @@ function calculator(course) {
       rowOutputs[index][0].textContent = percent(row.percent);
       rowOutputs[index][1].textContent = percent(row.contribution);
     });
+    warning.hidden = course.categories.length === 0 && hasOfficialGrade(course);
     const messages = [`Total weight: ${Number(calculation.weight.toFixed(6))}%`];
     if (!calculation.validWeights) messages.push('Weights must total 100%.');
     if (calculation.rows.some(row => !row.valid)) messages.push('Enter positive maximum points and valid weights for every category.');
     warning.textContent = messages.join(' · ');
     warning.classList.toggle('warning', !calculation.validWeights || calculation.rows.some(row => !row.valid));
   };
-  section.dataset.calculator = course.id;
   return section;
+}
+
+function hasOfficialGrade(course) {
+  return course.status === 'completed' && LETTERS.includes(course.manualGrade);
 }
 
 function courseCard(quarter, course) {
@@ -220,9 +226,7 @@ function courseCard(quarter, course) {
   );
   const gradeOptions = { tag: 'select', choices: [['', 'Use calculated grade'], ...LETTERS.map(letter => [letter, letter])] };
   const final = field('Official letter grade', course.manualGrade, value => { course.manualGrade = value; }, gradeOptions);
-  final.dataset.finalOverride = '';
   const projected = field('Projected letter grade', course.projectedGrade, value => { course.projectedGrade = value; }, gradeOptions);
-  projected.dataset.projection = '';
   fields.append(field('Status', course.status, value => { course.status = value; },
     { tag: 'select', choices: Object.entries(STATUSES) }), final, projected);
   const policy = element('details', '', { class: 'policy' });
@@ -237,20 +241,52 @@ function courseCard(quarter, course) {
     thresholdFields.append(field(`${letter} minimum (%)`, course.thresholds[letter],
       value => { course.thresholds[letter] = value; }, { type: 'number' }));
   }
-  policy.append(element('summary', 'Letter grade thresholds'), thresholdFields,
-    element('p', 'Enter strictly descending thresholds from 100% or below down to F at 0%.',
-      { class: 'warning', 'data-threshold-warning': '', role: 'status' }),
+  const thresholdWarning = element('p', 'Enter strictly descending thresholds from 100% or below down to F at 0%.',
+    { class: 'warning', role: 'status' });
+  policy.append(element('summary', 'Letter grade thresholds'), thresholdFields, thresholdWarning,
     button('Restore default thresholds', () => {
       course.thresholds = { ...DEFAULT_THRESHOLDS };
       render();
     }));
-  body.append(fields, calculator(course), policy,
+  const gradeCalculator = calculator(course);
+  const gradingDetails = element('div', '', { class: 'grading-details' });
+  gradingDetails.append(gradeCalculator, policy);
+
+  const optional = element('details', '', { class: 'optional-calculator' });
+  optional.append(element('summary', 'Detailed grade calculator (optional)'));
+  optional.hidden = true;
+  optional.addEventListener('toggle', () => {
+    if (!optional.isConnected || optional.hidden) return;
+    if (optional.open) calculatorsOpened.add(course.id);
+    else calculatorsOpened.delete(course.id);
+  });
+
+  body.append(fields, optional, gradingDetails,
     field('Grading notes', course.notes, value => { course.notes = value; }, { tag: 'textarea' }), button('Delete course', () => {
     if (!window.confirm(`Delete “${course.name}”?`)) return;
     quarter.courses = quarter.courses.filter(item => item !== course);
     opened.delete(course.id);
+    calculatorsOpened.delete(course.id);
+    policiesOpened.delete(course.id);
     render();
   }));
+  let previousMode;
+  card.refresh = result => {
+    const official = hasOfficialGrade(course);
+    const mode = official ? 'official' : course.status === 'planned' ? 'planned' : 'expanded';
+    if (previousMode !== mode) {
+      if (previousMode !== undefined) calculatorsOpened.delete(course.id);
+      optional.hidden = mode === 'expanded';
+      optional.open = !optional.hidden && calculatorsOpened.has(course.id);
+      if (optional.hidden) optional.after(gradingDetails);
+      else optional.append(gradingDetails);
+      previousMode = mode;
+    }
+    final.hidden = course.status !== 'completed';
+    projected.hidden = course.status !== 'in-progress';
+    thresholdWarning.hidden = validThresholds(course.thresholds);
+    gradeCalculator.refresh(result);
+  };
   card.append(element('summary', `${course.name} · ${course.units} units`, { 'data-course': course.id }), body);
   return card;
 }
@@ -287,15 +323,15 @@ function refresh() {
   for (const summary of view.querySelectorAll('[data-course]')) {
     const course = quarter.courses.find(item => item.id === summary.dataset.course);
     const result = calculateCourse(course.categories, course.extraCredit);
-    const score = result.final === null ? `Current ${percent(result.current)}` : `Final ${percent(result.final)}`;
+    const parts = [course.name, `${course.units} units`];
+    if (!hasOfficialGrade(course)) {
+      if (result.final !== null) parts.push(`Final ${percent(result.final)}`);
+      else if (result.current !== null) parts.push(`Current ${percent(result.current)}`);
+    }
     const letter = courseLetter(course, true);
-    const grade = letter ? ` · ${letter}${course.status === 'in-progress' ? ' projected' : ''}` : ' · No letter grade';
-    summary.textContent = `${course.name} · ${course.units} units · ${score}${grade}`;
-    const card = summary.parentElement;
-    card.querySelector('[data-threshold-warning]').hidden = validThresholds(course.thresholds);
-    card.querySelector('[data-final-override]').hidden = course.status !== 'completed';
-    card.querySelector('[data-projection]').hidden = course.status !== 'in-progress';
-    summary.parentElement.querySelector('[data-calculator]').refresh(result);
+    if (letter) parts.push(course.status === 'in-progress' ? `${letter} projected` : letter);
+    summary.textContent = parts.join(' · ');
+    summary.parentElement.refresh(result);
   }
 }
 

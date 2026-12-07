@@ -19,7 +19,7 @@ Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/). No build or dependencies 
 ## Usage
 
 1. Select **Load demo data** on an empty workbook to explore fictional records, or choose **+ Add quarter** to start your own.
-2. Select a quarter and choose **+ Add course**. Expand the course card to edit units, status, and grades. For a historical course, select **Completed** and enter its **Official letter grade**.
+2. Select a quarter and choose **+ Add course**. Expand the course card to edit units, status, and grades. For a historical course, select **Completed** and enter its **Official letter grade**. Expand **Detailed grade calculator (optional)** if you also want to keep its category scores or thresholds.
 3. Add grading categories with aggregate earned points, maximum points, and weights totaling 100%. Try entering 100/100 at 30%, 70/70 at 30%, 26/31 at 20%, and 86.25/100 at 20%. The calculator displays **94.02%** before extra credit.
 4. Leave earned points blank for pending categories. With the first three scores above, the current grade is **95.97%**, earned weighted points are **76.77**, and the maximum achievable grade is **96.77%**. Enter zero only for a scored zero.
 5. Use **Letter grade thresholds** to match a course policy. For an **In progress** course, enter a **Projected letter grade** or let the calculator supply one once all categories have scores and a valid configuration.

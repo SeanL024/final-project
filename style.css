@@ -103,3 +103,7 @@ dialog button { margin: .2rem .35rem .2rem 0; }
   .metric strong { font-size: 1.25rem; }
   .course-body, .quarter-group { padding: .65rem; }
 }
+
+.grading-details { display: grid; gap: 1rem; }
+.optional-calculator { border: 1px solid var(--border); border-radius: var(--radius); }
+.optional-calculator > .grading-details { padding: 0 1rem 1rem; }
