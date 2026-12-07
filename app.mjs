@@ -1,9 +1,45 @@
+import { STORAGE_KEY, blankRecords, parseRecords, demoRecords } from './records.mjs';
 import { calculateCourse, calculateGpa, courseLetter, DEFAULT_GPA, DEFAULT_THRESHOLDS, LETTERS, STATUSES, validThresholds } from './grades.mjs';
 import { createQuarter, createCourse, moveQuarter } from './model.mjs';
 
 const navigation = document.querySelector('#navigation');
 const view = document.querySelector('#view');
-const state = { quarters: [], gpaScale: { ...DEFAULT_GPA } };
+let state = blankRecords();
+let storageReady = true;
+const notice = document.querySelector('#notice');
+
+function announce(message) {
+  notice.textContent = message;
+  notice.hidden = !message;
+}
+
+try {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved !== null) state = parseRecords(saved);
+} catch {
+  storageReady = false;
+  announce('Saved records could not be opened. Import a backup or load demo data to start over.');
+}
+
+function persist() {
+  if (!storageReady) return;
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    announce('Browser storage is unavailable. Export a JSON backup to keep your changes.');
+  }
+}
+
+function replaceRecords(records, message) {
+  state = records;
+  active = null;
+  opened.clear();
+  policiesOpened.clear();
+  storageReady = true;
+  announce(message);
+  persist();
+  render();
+}
 let active = null;
 
 function element(tag, content, attributes = {}) {
@@ -35,6 +71,7 @@ function field(label, value, update, options = {}) {
   input.addEventListener('input', () => {
     if (!input.validity.valid) return;
     update(options.type === 'number' && input.value !== '' ? input.valueAsNumber : input.value);
+    persist();
     refresh();
   });
   wrapper.append(input);
@@ -82,7 +119,9 @@ function renderCumulative() {
     metric('Projected cumulative GPA', gpaText(projected.gpa)), metric('Total projected units', projected.units));
   view.append(stats);
   if (!state.quarters.length) {
-    view.append(element('p', 'Add a quarter to start tracking your academic record.', { class: 'empty' }));
+    const empty = element('div', '', { class: 'empty' });
+    empty.append(element('p', 'Add a quarter to start tracking your academic record.'), button('Load demo data', loadDemo));
+    view.append(empty);
     return;
   }
   for (const quarter of state.quarters) {
@@ -255,7 +294,8 @@ function refresh() {
   }
 }
 
-function render() {
+function render(save = true) {
+  if (save) persist();
   const pages = [{ id: null, name: 'Cumulative' }, ...state.quarters];
   navigation.replaceChildren(...pages.map(page => {
     const tab = button(page.name, () => {
@@ -276,6 +316,37 @@ function render() {
   if (quarter) renderQuarter(quarter);
   else renderCumulative();
   refresh();
+}
+
+function loadDemo() {
+  if (state.quarters.length && !window.confirm('Replace your academic records and GPA scale with fictional demo data?')) return;
+  replaceRecords(demoRecords(), 'Fictional demo data loaded.');
+}
+
+function exportRecords() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = element('a', '', { href: url, download: 'gradetrack-backup.json' });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function importRecords(input, dialog) {
+  const file = input.files[0];
+  if (!file) return;
+  input.value = '';
+  const feedback = dialog.querySelector('[data-import-status]');
+  try {
+    const records = parseRecords(await file.text());
+    if (!dialog.open) return;
+    if (!window.confirm('Replace your academic records and GPA scale with this backup?')) return;
+    dialog.close();
+    replaceRecords(records, 'Backup imported.');
+  } catch {
+    feedback.textContent = 'Import failed. Choose a valid GradeTrack JSON backup.';
+  }
 }
 
 const settings = document.querySelector('#settings');
@@ -303,10 +374,25 @@ settings.addEventListener('click', () => {
     dialog.close();
     render();
   });
-  dialog.append(form);
+  const file = element('input', '', { type: 'file', accept: '.json,application/json' });
+  const importLabel = element('label', 'Import JSON backup');
+  importLabel.append(file);
+  file.addEventListener('change', () => importRecords(file, dialog));
+  const data = element('section', '', { class: 'data-actions' });
+  data.append(element('h3', 'Academic records'), importLabel,
+    element('p', '', { 'data-import-status': '', role: 'status', class: 'warning' }),
+    button('Export JSON', exportRecords), button('Load demo data', () => {
+      loadDemo();
+      dialog.close();
+    }), button('Reset all data', () => {
+      if (!window.confirm('Permanently delete all academic records and restore the default GPA scale?')) return;
+      dialog.close();
+      replaceRecords(blankRecords(), 'All academic records reset.');
+    }));
+  dialog.append(form, data);
   document.body.append(dialog);
   dialog.addEventListener('close', () => dialog.remove(), { once: true });
   dialog.showModal();
 });
 
-render();
+render(false);
