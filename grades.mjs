@@ -40,22 +40,37 @@ export const DEFAULT_THRESHOLDS = Object.freeze({
 export const LETTERS = Object.keys(DEFAULT_GPA);
 
 export function letterForPercent(percent, thresholds = DEFAULT_THRESHOLDS) {
-  if (!nonnegative(percent)) return '';
+  if (!nonnegative(percent) || !validThresholds(thresholds)) return '';
   return LETTERS.find(letter => percent >= thresholds[letter]) ?? '';
 }
 
-export function courseLetter(course) {
-  return letterForPercent(calculateCourse(course.categories, course.extraCredit).final);
+export function courseLetter(course, projected = false) {
+  if (course.status === 'planned' || (course.status === 'in-progress' && !projected)) return '';
+  const explicit = course.status === 'in-progress' ? course.projectedGrade : course.manualGrade;
+  if (LETTERS.includes(explicit)) return explicit;
+  return letterForPercent(calculateCourse(course.categories, course.extraCredit).final, course.thresholds);
 }
 
-export function calculateGpa(courses, scale = DEFAULT_GPA) {
+export function calculateGpa(courses, scale = DEFAULT_GPA, projected = false) {
   let units = 0;
   let points = 0;
   for (const course of courses) {
-    const letter = courseLetter(course);
+    const letter = courseLetter(course, projected);
     if (!Object.hasOwn(scale, letter) || !nonnegative(scale[letter]) || !nonnegative(course.units)) continue;
     units += course.units;
     points += course.units * scale[letter];
   }
   return { units, gpa: units > 0 ? points / units : null };
+}
+
+export const STATUSES = Object.freeze({
+  completed: 'Completed', 'in-progress': 'In progress', planned: 'Planned',
+});
+
+export function validThresholds(thresholds) {
+  return LETTERS.every((letter, index) => {
+    const value = thresholds?.[letter];
+    return nonnegative(value) && value <= 100
+      && (index === 0 || value < thresholds[LETTERS[index - 1]]);
+  }) && thresholds.F === 0;
 }

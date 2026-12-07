@@ -1,9 +1,9 @@
-import { calculateCourse, calculateGpa, courseLetter, DEFAULT_GPA } from './grades.mjs';
+import { calculateCourse, calculateGpa, courseLetter, DEFAULT_GPA, DEFAULT_THRESHOLDS, LETTERS, STATUSES, validThresholds } from './grades.mjs';
 import { createQuarter, createCourse, moveQuarter } from './model.mjs';
 
 const navigation = document.querySelector('#navigation');
 const view = document.querySelector('#view');
-const state = { quarters: [] };
+const state = { quarters: [], gpaScale: { ...DEFAULT_GPA } };
 let active = null;
 
 function element(tag, content, attributes = {}) {
@@ -42,6 +42,7 @@ function field(label, value, update, options = {}) {
 }
 
 const opened = new Set();
+const policiesOpened = new Set();
 
 function addNamed(label, action) {
   return button(label, () => {
@@ -74,9 +75,11 @@ function metric(label, value) {
 
 function renderCumulative() {
   const courses = state.quarters.flatMap(quarter => quarter.courses);
-  const completed = calculateGpa(courses);
+  const completed = calculateGpa(courses, state.gpaScale);
+  const projected = calculateGpa(courses, state.gpaScale, true);
   const stats = element('div', '', { class: 'metrics overview' });
-  stats.append(metric('Cumulative GPA', gpaText(completed.gpa)), metric('Total graded units', completed.units));
+  stats.append(metric('Cumulative GPA', gpaText(completed.gpa)), metric('Total graded units', completed.units),
+    metric('Projected cumulative GPA', gpaText(projected.gpa)), metric('Total projected units', projected.units));
   view.append(stats);
   if (!state.quarters.length) {
     view.append(element('p', 'Add a quarter to start tracking your academic record.', { class: 'empty' }));
@@ -85,15 +88,16 @@ function renderCumulative() {
   for (const quarter of state.quarters) {
     const group = element('section', '', { class: 'quarter-group' });
     group.append(element('h2', quarter.name));
-    const summary = calculateGpa(quarter.courses);
+    const summary = calculateGpa(quarter.courses, state.gpaScale);
     group.append(element('p', `Quarterly GPA ${gpaText(summary.gpa)} · ${totalUnits(quarter.courses)} total units`));
     if (quarter.courses.length) {
       const grid = table(['Course name', 'Units', 'Letter grade', 'GPA points', 'Course status']);
       for (const course of quarter.courses) {
         const row = grid.body.insertRow();
-        const letter = courseLetter(course);
-        const points = DEFAULT_GPA[letter];
-        for (const value of [course.name, course.units, letter || '—', points?.toFixed(1) ?? '—', 'Completed']) {
+        const letter = courseLetter(course, true);
+        const points = state.gpaScale[letter];
+        const label = letter && course.status === 'in-progress' ? `${letter} (projected)` : letter;
+        for (const value of [course.name, course.units, label || '—', points?.toFixed(2) ?? '—', STATUSES[course.status]]) {
           row.insertCell().textContent = value;
         }
       }
@@ -171,7 +175,33 @@ function courseCard(quarter, course) {
     field('Course name', course.name, value => { course.name = value.trim() || 'Untitled course'; }),
     field('Units', course.units, value => { course.units = value === '' ? 0 : value; }, { type: 'number' }),
   );
-  body.append(fields, calculator(course), button('Delete course', () => {
+  const gradeOptions = { tag: 'select', choices: [['', 'Use calculated grade'], ...LETTERS.map(letter => [letter, letter])] };
+  const final = field('Official letter grade', course.manualGrade, value => { course.manualGrade = value; }, gradeOptions);
+  final.dataset.finalOverride = '';
+  const projected = field('Projected letter grade', course.projectedGrade, value => { course.projectedGrade = value; }, gradeOptions);
+  projected.dataset.projection = '';
+  fields.append(field('Status', course.status, value => { course.status = value; },
+    { tag: 'select', choices: Object.entries(STATUSES) }), final, projected);
+  const policy = element('details', '', { class: 'policy' });
+  policy.open = policiesOpened.has(course.id);
+  policy.addEventListener('toggle', () => {
+    if (policy.open) policiesOpened.add(course.id);
+    else policiesOpened.delete(course.id);
+  });
+  const thresholdFields = element('div', '', { class: 'scale' });
+  for (const letter of LETTERS) {
+    thresholdFields.append(field(`${letter} minimum (%)`, course.thresholds[letter],
+      value => { course.thresholds[letter] = value; }, { type: 'number' }));
+  }
+  policy.append(element('summary', 'Letter grade thresholds'), thresholdFields,
+    element('p', 'Enter strictly descending thresholds from 100% or below down to F at 0%.',
+      { class: 'warning', 'data-threshold-warning': '', role: 'status' }),
+    button('Restore default thresholds', () => {
+      course.thresholds = { ...DEFAULT_THRESHOLDS };
+      render();
+    }));
+  body.append(fields, calculator(course), policy,
+    field('Grading notes', course.notes, value => { course.notes = value; }, { tag: 'textarea' }), button('Delete course', () => {
     if (!window.confirm(`Delete “${course.name}”?`)) return;
     quarter.courses = quarter.courses.filter(item => item !== course);
     opened.delete(course.id);
@@ -208,13 +238,19 @@ function refresh() {
   if (!quarter) return;
   const summary = document.querySelector('#quarter-summary');
   summary.className = 'metrics';
-  summary.replaceChildren(metric('Quarterly GPA', gpaText(calculateGpa(quarter.courses).gpa)),
+  summary.replaceChildren(metric('Quarterly GPA', gpaText(calculateGpa(quarter.courses, state.gpaScale).gpa)),
     metric('Total units', totalUnits(quarter.courses)), metric('Courses', quarter.courses.length));
   for (const summary of view.querySelectorAll('[data-course]')) {
     const course = quarter.courses.find(item => item.id === summary.dataset.course);
     const result = calculateCourse(course.categories, course.extraCredit);
     const score = result.final === null ? `Current ${percent(result.current)}` : `Final ${percent(result.final)}`;
-    summary.textContent = `${course.name} · ${course.units} units · ${score}`;
+    const letter = courseLetter(course, true);
+    const grade = letter ? ` · ${letter}${course.status === 'in-progress' ? ' projected' : ''}` : ' · No letter grade';
+    summary.textContent = `${course.name} · ${course.units} units · ${score}${grade}`;
+    const card = summary.parentElement;
+    card.querySelector('[data-threshold-warning]').hidden = validThresholds(course.thresholds);
+    card.querySelector('[data-final-override]').hidden = course.status !== 'completed';
+    card.querySelector('[data-projection]').hidden = course.status !== 'in-progress';
     summary.parentElement.querySelector('[data-calculator]').refresh(result);
   }
 }
@@ -241,5 +277,36 @@ function render() {
   else renderCumulative();
   refresh();
 }
+
+const settings = document.querySelector('#settings');
+settings.hidden = false;
+
+settings.addEventListener('click', () => {
+  const dialog = element('dialog', '', { 'aria-labelledby': 'settings-title' });
+  const form = element('form', '', { method: 'dialog' });
+  const fields = element('div', '', { class: 'scale' });
+  const inputs = LETTERS.map(letter => {
+    const input = element('input', '', { type: 'number', min: '0', step: 'any', required: '' });
+    input.value = state.gpaScale[letter];
+    const label = element('label', letter);
+    label.append(input);
+    fields.append(label);
+    return input;
+  });
+  const save = element('button', 'Save GPA scale', { type: 'submit' });
+  form.append(element('h2', 'Settings', { id: 'settings-title' }), element('h3', 'Global GPA scale'), fields,
+    button('Use default values', () => { inputs.forEach((input, index) => { input.value = DEFAULT_GPA[LETTERS[index]]; }); }),
+    button('Close', () => dialog.close()), save);
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    state.gpaScale = Object.fromEntries(LETTERS.map((letter, index) => [letter, inputs[index].valueAsNumber]));
+    dialog.close();
+    render();
+  });
+  dialog.append(form);
+  document.body.append(dialog);
+  dialog.addEventListener('close', () => dialog.remove(), { once: true });
+  dialog.showModal();
+});
 
 render();

@@ -1,9 +1,15 @@
+import { DEFAULT_THRESHOLDS } from './grades.mjs';
+
 export function createQuarter(name) {
   return { id: crypto.randomUUID(), name, courses: [] };
 }
 
 export function createCourse(name) {
-  return { id: crypto.randomUUID(), name, units: 4, categories: [], extraCredit: 0 };
+  return {
+    id: crypto.randomUUID(), name, units: 4, categories: [], extraCredit: 0,
+    status: 'completed', manualGrade: '', projectedGrade: '', notes: '',
+    thresholds: { ...DEFAULT_THRESHOLDS },
+  };
 }
 
 export function moveQuarter(quarters, index, offset) {
