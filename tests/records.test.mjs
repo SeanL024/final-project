@@ -38,3 +38,14 @@ test('quarter reordering respects workbook boundaries', () => {
   moveQuarter(quarters, 0, 1);
   assert.deepEqual(quarters, [spring, fall]);
 });
+
+test('version 1 backups without planned grades restore an empty hypothetical grade', () => {
+  const records = demoRecords();
+  const course = records.quarters[2].courses[0];
+  delete course.plannedGrade;
+  const restored = parseRecords(JSON.stringify(records));
+  assert.deepEqual(restored.quarters[2].courses[0], { ...course, plannedGrade: '' });
+
+  course.plannedGrade = 'Z';
+  assert.throws(() => parseRecords(JSON.stringify(records)));
+});

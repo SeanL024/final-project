@@ -26,7 +26,8 @@ export function parseRecords(json) {
     && draftNumber(category.earned) && draftNumber(category.maximum) && draftNumber(category.weight);
   const validCourse = course => object(course) && validId(course.id) && name(course.name)
     && nonnegative(course.units) && Object.hasOwn(STATUSES, course.status)
-    && letter(course.manualGrade) && letter(course.projectedGrade) && text(course.notes)
+    && letter(course.manualGrade) && letter(course.projectedGrade)
+    && (!Object.hasOwn(course, 'plannedGrade') || letter(course.plannedGrade)) && text(course.notes)
     && nonnegative(course.extraCredit) && scale(course.thresholds, draftNumber)
     && Array.isArray(course.categories) && course.categories.every(validCategory);
   const validQuarter = quarter => object(quarter) && validId(quarter.id) && name(quarter.name)
@@ -34,6 +35,9 @@ export function parseRecords(json) {
   if (!object(records) || records.version !== 1 || !scale(records.gpaScale, nonnegative)
     || !Array.isArray(records.quarters) || !records.quarters.every(validQuarter)) {
     throw new Error('Choose a valid GradeTrack version 1 backup.');
+  }
+  for (const quarter of records.quarters) {
+    for (const course of quarter.courses) course.plannedGrade ??= '';
   }
   return records;
 }
@@ -59,7 +63,7 @@ export function demoRecords() {
     ], notes: 'The final is worth 35% of the course grade.' },
     { ...createCourse('Data Ethics'), status: 'in-progress', units: 3, projectedGrade: 'A' },
   );
-  spring.courses.push({ ...createCourse('Applied Visualization'), status: 'planned' });
+  spring.courses.push({ ...createCourse('Applied Visualization'), status: 'planned', plannedGrade: 'A-' });
   records.quarters.push(autumn, winter, spring);
   return records;
 }

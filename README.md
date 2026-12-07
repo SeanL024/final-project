@@ -23,7 +23,7 @@ Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/). No build or dependencies 
 3. Add grading categories with aggregate earned points, maximum points, and weights totaling 100%. Try entering 100/100 at 30%, 70/70 at 30%, 26/31 at 20%, and 86.25/100 at 20%. The calculator displays **94.02%** before extra credit.
 4. Leave earned points blank for pending categories. With the first three scores above, the current grade is **95.97%**, earned weighted points are **76.77**, and the maximum achievable grade is **96.77%**. Enter zero only for a scored zero.
 5. Use **Letter grade thresholds** to match a course policy. For an **In progress** course, enter a **Projected letter grade** or let the calculator supply one once all categories have scores and a valid configuration.
-6. Open **Cumulative** to see the completed and projected GPAs. In **Settings**, customize the GPA scale, export or import JSON backups, reload the demo, or reset records.
+6. For a **Planned** course, enter a hypothetical **Planned letter grade**. Open **Cumulative** to compare your graded, projected, and planned GPAs. In **Settings**, customize the GPA scale, export or import JSON backups, reload the demo, or reset records.
 
 ![Cumulative view with fictional records](docs/images/cumulative.png)
 
@@ -31,7 +31,7 @@ Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/). No build or dependencies 
 
 ## How calculations work
 
-GPA is the sum of units multiplied by grade points divided by grade-bearing units. A 4-unit A and a 1-unit F yield a GPA of 3.20 over five graded units. Projected GPA adds eligible in-progress courses. Planned courses and courses without an eligible letter grade contribute no graded units. Quarter total units include all listed courses.
+GPA is the sum of units multiplied by grade points divided by grade-bearing units. A 4-unit A and a 1-unit F yield a GPA of 3.20 over five graded units. Graded GPA uses completed courses with an eligible letter grade. Projected GPA adds in-progress courses with an explicit projection or a valid calculated final letter. Planned GPA adds planned courses with an explicitly entered hypothetical letter. Each summary reports the units used in its calculation. Quarter total units include all listed courses.
 
 Current grade divides the weighted points earned by the graded weights. The achievable grade adds full credit for pending categories and any extra credit. Extra credit is entered in percentage points and may take the result above 100%. Letters use the underlying percentage before display rounding.
 

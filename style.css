@@ -67,6 +67,7 @@ textarea { min-height: 5rem; resize: vertical; }
 .quarter-group, .course, .empty { margin-block: .85rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
 .quarter-group, .empty { padding: 1rem; }
 .quarter-group h2 { margin: 0; }
+.gpa-summary { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin-block: .65rem; font-size: .875rem; }
 .quarter-group p { color: var(--muted); font-size: .875rem; }
 .course summary, .policy summary { padding: .9rem 1rem; cursor: pointer; font-weight: 700; overflow-wrap: anywhere; }
 .course[open] > summary { border-bottom: 1px solid var(--border); }

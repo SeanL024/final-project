@@ -108,20 +108,31 @@ function table(headers) {
 const gpaText = gpa => gpa === null ? '—' : gpa.toFixed(2);
 const totalUnits = courses => courses.reduce((total, course) => total + course.units, 0);
 
-function metric(label, value) {
-  const group = element('div', '', { class: 'metric' });
-  group.append(element('span', label), element('strong', value));
-  return group;
+const gpaSummaries = [
+  ['graded', 'Graded GPA'],
+  ['projected', 'Projected GPA'],
+  ['planned', 'Planned GPA'],
+];
+
+function gpaMetrics(courses, compact = false) {
+  const stats = element('div', '', { class: compact ? 'gpa-summary' : 'metrics overview' });
+  for (const [mode, label] of gpaSummaries) {
+    const { gpa, units } = calculateGpa(courses, state.gpaScale, mode);
+    const unitLabel = `${units} ${mode} ${units === 1 ? 'unit' : 'units'}`;
+    if (compact) {
+      stats.append(element('span', `${label} ${gpaText(gpa)} (${unitLabel})`));
+    } else {
+      const group = element('div', '', { class: 'metric' });
+      group.append(element('span', label), element('strong', gpaText(gpa)), element('span', unitLabel));
+      stats.append(group);
+    }
+  }
+  return stats;
 }
 
 function renderCumulative() {
   const courses = state.quarters.flatMap(quarter => quarter.courses);
-  const completed = calculateGpa(courses, state.gpaScale);
-  const projected = calculateGpa(courses, state.gpaScale, true);
-  const stats = element('div', '', { class: 'metrics overview' });
-  stats.append(metric('Cumulative GPA', gpaText(completed.gpa)), metric('Total graded units', completed.units),
-    metric('Projected cumulative GPA', gpaText(projected.gpa)), metric('Total projected units', projected.units));
-  view.append(stats);
+  view.append(gpaMetrics(courses));
   if (!state.quarters.length) {
     const empty = element('div', '', { class: 'empty' });
     empty.append(element('p', 'Add a quarter to start tracking your academic record.'), button('Load demo data', loadDemo));
@@ -131,15 +142,15 @@ function renderCumulative() {
   for (const quarter of state.quarters) {
     const group = element('section', '', { class: 'quarter-group' });
     group.append(element('h2', quarter.name));
-    const summary = calculateGpa(quarter.courses, state.gpaScale);
-    group.append(element('p', `Quarterly GPA ${gpaText(summary.gpa)} · ${totalUnits(quarter.courses)} total units`));
+    group.append(gpaMetrics(quarter.courses, true), element('p', `${totalUnits(quarter.courses)} total units`));
     if (quarter.courses.length) {
       const grid = table(['Course name', 'Units', 'Letter grade', 'GPA points', 'Course status']);
       for (const course of quarter.courses) {
         const row = grid.body.insertRow();
-        const letter = courseLetter(course, true);
+        const letter = courseLetter(course, 'planned');
         const points = state.gpaScale[letter];
-        const label = letter && course.status === 'in-progress' ? `${letter} (projected)` : letter;
+        const gradeType = course.status === 'in-progress' ? 'projected' : course.status;
+        const label = letter && gradeType !== 'completed' ? `${letter} (${gradeType})` : letter;
         for (const value of [course.name, course.units, label || '—', points?.toFixed(2) ?? '—', STATUSES[course.status]]) {
           row.insertCell().textContent = value;
         }
@@ -227,8 +238,11 @@ function courseCard(quarter, course) {
   const gradeOptions = { tag: 'select', choices: [['', 'Use calculated grade'], ...LETTERS.map(letter => [letter, letter])] };
   const final = field('Official letter grade', course.manualGrade, value => { course.manualGrade = value; }, gradeOptions);
   const projected = field('Projected letter grade', course.projectedGrade, value => { course.projectedGrade = value; }, gradeOptions);
+  const planned = field('Planned letter grade', course.plannedGrade, value => { course.plannedGrade = value; }, {
+    tag: 'select', choices: [['', 'No hypothetical grade'], ...gradeOptions.choices.slice(1)],
+  });
   fields.append(field('Status', course.status, value => { course.status = value; },
-    { tag: 'select', choices: Object.entries(STATUSES) }), final, projected);
+    { tag: 'select', choices: Object.entries(STATUSES) }), final, projected, planned);
   const policy = element('details', '', { class: 'policy' });
   policy.open = policiesOpened.has(course.id);
   policy.addEventListener('toggle', () => {
@@ -284,6 +298,7 @@ function courseCard(quarter, course) {
     }
     final.hidden = course.status !== 'completed';
     projected.hidden = course.status !== 'in-progress';
+    planned.hidden = course.status !== 'planned';
     thresholdWarning.hidden = validThresholds(course.thresholds);
     gradeCalculator.refresh(result);
   };
@@ -317,9 +332,8 @@ function refresh() {
   const quarter = state.quarters.find(item => item.id === active);
   if (!quarter) return;
   const summary = document.querySelector('#quarter-summary');
-  summary.className = 'metrics';
-  summary.replaceChildren(metric('Quarterly GPA', gpaText(calculateGpa(quarter.courses, state.gpaScale).gpa)),
-    metric('Total units', totalUnits(quarter.courses)), metric('Courses', quarter.courses.length));
+  summary.replaceChildren(gpaMetrics(quarter.courses),
+    element('p', `${totalUnits(quarter.courses)} total units · ${quarter.courses.length} ${quarter.courses.length === 1 ? 'course' : 'courses'}`));
   for (const summary of view.querySelectorAll('[data-course]')) {
     const course = quarter.courses.find(item => item.id === summary.dataset.course);
     const result = calculateCourse(course.categories, course.extraCredit);
@@ -328,8 +342,11 @@ function refresh() {
       if (result.final !== null) parts.push(`Final ${percent(result.final)}`);
       else if (result.current !== null) parts.push(`Current ${percent(result.current)}`);
     }
-    const letter = courseLetter(course, true);
-    if (letter) parts.push(course.status === 'in-progress' ? `${letter} projected` : letter);
+    const letter = courseLetter(course, 'planned');
+    if (letter) {
+      const gradeType = course.status === 'in-progress' ? 'projected' : course.status;
+      parts.push(gradeType === 'completed' ? letter : `${letter} ${gradeType}`);
+    }
     summary.textContent = parts.join(' · ');
     summary.parentElement.refresh(result);
   }

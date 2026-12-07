@@ -44,18 +44,21 @@ export function letterForPercent(percent, thresholds = DEFAULT_THRESHOLDS) {
   return LETTERS.find(letter => percent >= thresholds[letter]) ?? '';
 }
 
-export function courseLetter(course, projected = false) {
-  if (course.status === 'planned' || (course.status === 'in-progress' && !projected)) return '';
+export function courseLetter(course, mode = 'graded') {
+  if (course.status === 'planned') {
+    return mode === 'planned' && LETTERS.includes(course.plannedGrade) ? course.plannedGrade : '';
+  }
+  if (course.status === 'in-progress' && mode === 'graded') return '';
   const explicit = course.status === 'in-progress' ? course.projectedGrade : course.manualGrade;
   if (LETTERS.includes(explicit)) return explicit;
   return letterForPercent(calculateCourse(course.categories, course.extraCredit).final, course.thresholds);
 }
 
-export function calculateGpa(courses, scale = DEFAULT_GPA, projected = false) {
+export function calculateGpa(courses, scale = DEFAULT_GPA, mode = 'graded') {
   let units = 0;
   let points = 0;
   for (const course of courses) {
-    const letter = courseLetter(course, projected);
+    const letter = courseLetter(course, mode);
     if (!Object.hasOwn(scale, letter) || !nonnegative(scale[letter]) || !nonnegative(course.units)) continue;
     units += course.units;
     points += course.units * scale[letter];

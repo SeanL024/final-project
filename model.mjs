@@ -7,7 +7,7 @@ export function createQuarter(name) {
 export function createCourse(name) {
   return {
     id: crypto.randomUUID(), name, units: 4, categories: [], extraCredit: 0,
-    status: 'completed', manualGrade: '', projectedGrade: '', notes: '',
+    status: 'completed', manualGrade: '', projectedGrade: '', plannedGrade: '', notes: '',
     thresholds: { ...DEFAULT_THRESHOLDS },
   };
 }

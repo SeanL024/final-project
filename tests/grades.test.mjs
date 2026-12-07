@@ -68,7 +68,7 @@ test('projections exclude planned courses and incomplete current grades', () => 
   const explicit = course({ ...pending, projectedGrade: 'F' });
   const calculated = course({ status: 'in-progress', categories: [category(95, 100, 100)] });
   assert.deepEqual(calculateGpa([completed, planned, pending, explicit, calculated]), { units: 4, gpa: 4 });
-  assert.deepEqual(calculateGpa([completed, planned, pending, explicit, calculated], undefined, true),
+  assert.deepEqual(calculateGpa([completed, planned, pending, explicit, calculated], undefined, 'projected'),
     { units: 12, gpa: 32 / 12 });
 });
 
@@ -82,4 +82,24 @@ test('zero or invalid maximum points and invalid weight totals suppress overall 
   const result = calculateCourse([category(5, 10, 80)]);
   assert.equal(result.validWeights, false);
   assert.equal(result.final, null);
+});
+
+test('planned GPA includes hypothetical grades and units only in the planned scenario', () => {
+  const completed = course({ units: 4, manualGrade: 'A' });
+  const projecting = course({ units: 3, status: 'in-progress', projectedGrade: 'B' });
+  const planned = course({ units: 2, status: 'planned', plannedGrade: 'C' });
+  const blank = course({
+    units: 8, status: 'planned', manualGrade: 'A', projectedGrade: 'A',
+    categories: [category(100, 100, 100)],
+  });
+  const courses = [completed, projecting, planned, blank];
+
+  assert.deepEqual(calculateGpa(courses, undefined, 'planned'), { units: 9, gpa: 29 / 9 });
+  planned.plannedGrade = 'F';
+  planned.units = 5;
+  assert.deepEqual(calculateGpa(courses, undefined, 'planned'), { units: 12, gpa: 25 / 12 });
+  assert.deepEqual(calculateGpa(courses, undefined, 'projected'), { units: 7, gpa: 25 / 7 });
+  assert.deepEqual(calculateGpa(courses), { units: 4, gpa: 4 });
+  planned.plannedGrade = '';
+  assert.deepEqual(calculateGpa(courses, undefined, 'planned'), { units: 7, gpa: 25 / 7 });
 });
