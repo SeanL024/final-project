@@ -1,0 +1,4 @@
+option: web
+repo: https://github.com/SeanL024/final-project
+page: https://seanl024.github.io/final-project/docs/
+app: https://seanl024.github.io/final-project/

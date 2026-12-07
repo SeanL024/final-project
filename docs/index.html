@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GradeTrack Guide</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header class="top"><div class="frame header">
+    <a class="brand" href="../"><span aria-hidden="true">GT</span> GradeTrack</a>
+    <div class="actions"><a href="../">Open the app</a><a href="https://github.com/SeanL024/final-project">Source repository</a></div>
+  </div></header>
+  <main class="frame guide">
+    <h1>GradeTrack guide</h1>
+    <p>GradeTrack replaces the spreadsheet I used to track weighted course grades, quarterly GPAs, and cumulative GPA. Each quarter has a workbook tab, and editing a course updates the same academic record used in the cumulative view.</p>
+    <h2>Start a workbook</h2>
+    <p>Open GradeTrack and choose <strong>Load demo data</strong> to explore fictional records. Use <strong>+ Add quarter</strong> to start a workbook, add courses inside a quarter, and expand a course to edit it. To record a historical course, enter its name, units, and official letter grade with the status set to Completed.</p>
+    <figure>
+      <img src="./images/cumulative.png" width="1280" height="1120" alt="Cumulative view showing completed GPA 3.66, 11 graded units, and projected GPA 3.73 over 18 units">
+      <figcaption>The workbook separates completed GPA from projections and groups courses by quarter.</figcaption>
+    </figure>
+    <h2>Calculate a weighted course grade</h2>
+    <p>In a course card, enter aggregate scores for each category. For example, enter 100/100 for quizzes at 30%, 70/70 for sections at 30%, 26/31 for the midterm at 20%, and 86.25/100 for the final at 20%. The final grade is 94.02%, which maps to an A with the default thresholds.</p>
+    <p>Leave the final score blank to see the current normalized grade of 95.97% and a maximum achievable grade of 96.77%. Set an explicit projected letter for an in-progress course to include it in the projected GPA while the final is pending.</p>
+    <figure>
+      <img src="./images/course-calculator.png" width="1280" height="1120" alt="Expanded grade calculator with four weighted categories and a final grade of 94.02%">
+      <figcaption>The calculator updates each category’s contribution as you edit scores.</figcaption>
+    </figure>
+    <h2>Customize grades and back up records</h2>
+    <p>Open <strong>Letter grade thresholds</strong> in a course to enter the professor’s scale. Extra credit adds percentage points to the final result. Use <strong>Settings</strong> to change global GPA points or export and import a JSON backup. Records are stored in the browser profile.</p>
+    <h2>Run locally</h2>
+    <p>Clone the source repository and run <code>python3 -m http.server 8000 --bind 127.0.0.1</code> from its root. Then open <a href="http://127.0.0.1:8000/">http://127.0.0.1:8000/</a>.</p>
+  </main>
+</body>
+</html>
