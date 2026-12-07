@@ -455,20 +455,4 @@ settings.addEventListener('click', () => {
   dialog.showModal();
 });
 
-const theme = document.querySelector('#theme');
-let preference;
-try { preference = localStorage.getItem('gradetrack.theme'); } catch { /* Use the system preference. */ }
-
-function applyTheme(dark) {
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  theme.setAttribute('aria-pressed', String(dark));
-}
-
-applyTheme(preference ? preference === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
-theme.addEventListener('click', () => {
-  const dark = theme.getAttribute('aria-pressed') !== 'true';
-  applyTheme(dark);
-  try { localStorage.setItem('gradetrack.theme', dark ? 'dark' : 'light'); } catch { /* Keep the current theme. */ }
-});
-
 render(false);
