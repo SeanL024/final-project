@@ -1,4 +1,4 @@
-import { calculateCourse } from './grades.mjs';
+import { calculateCourse, calculateGpa, courseLetter, DEFAULT_GPA } from './grades.mjs';
 import { createQuarter, createCourse, moveQuarter } from './model.mjs';
 
 const navigation = document.querySelector('#navigation');
@@ -61,6 +61,48 @@ function table(headers) {
   const wrapper = element('div', '', { class: 'table-scroll' });
   wrapper.append(node);
   return { wrapper, body: node.createTBody() };
+}
+
+const gpaText = gpa => gpa === null ? '—' : gpa.toFixed(2);
+const totalUnits = courses => courses.reduce((total, course) => total + course.units, 0);
+
+function metric(label, value) {
+  const group = element('div', '', { class: 'metric' });
+  group.append(element('span', label), element('strong', value));
+  return group;
+}
+
+function renderCumulative() {
+  const courses = state.quarters.flatMap(quarter => quarter.courses);
+  const completed = calculateGpa(courses);
+  const stats = element('div', '', { class: 'metrics overview' });
+  stats.append(metric('Cumulative GPA', gpaText(completed.gpa)), metric('Total graded units', completed.units));
+  view.append(stats);
+  if (!state.quarters.length) {
+    view.append(element('p', 'Add a quarter to start tracking your academic record.', { class: 'empty' }));
+    return;
+  }
+  for (const quarter of state.quarters) {
+    const group = element('section', '', { class: 'quarter-group' });
+    group.append(element('h2', quarter.name));
+    const summary = calculateGpa(quarter.courses);
+    group.append(element('p', `Quarterly GPA ${gpaText(summary.gpa)} · ${totalUnits(quarter.courses)} total units`));
+    if (quarter.courses.length) {
+      const grid = table(['Course name', 'Units', 'Letter grade', 'GPA points', 'Course status']);
+      for (const course of quarter.courses) {
+        const row = grid.body.insertRow();
+        const letter = courseLetter(course);
+        const points = DEFAULT_GPA[letter];
+        for (const value of [course.name, course.units, letter || '—', points?.toFixed(1) ?? '—', 'Completed']) {
+          row.insertCell().textContent = value;
+        }
+      }
+      group.append(grid.wrapper);
+    } else {
+      group.append(element('p', 'No courses yet.'));
+    }
+    view.append(group);
+  }
 }
 
 function calculator(course) {
@@ -153,7 +195,7 @@ function renderQuarter(quarter) {
       active = null;
       render();
     }));
-  view.append(actions, element('p', '', { id: 'quarter-summary' }),
+  view.append(actions, element('div', '', { id: 'quarter-summary' }),
     addNamed('+ Add course', name => {
       const course = createCourse(name);
       quarter.courses.push(course);
@@ -164,8 +206,10 @@ function renderQuarter(quarter) {
 function refresh() {
   const quarter = state.quarters.find(item => item.id === active);
   if (!quarter) return;
-  const units = quarter.courses.reduce((total, course) => total + course.units, 0);
-  document.querySelector('#quarter-summary').textContent = `${units} units · ${quarter.courses.length} courses`;
+  const summary = document.querySelector('#quarter-summary');
+  summary.className = 'metrics';
+  summary.replaceChildren(metric('Quarterly GPA', gpaText(calculateGpa(quarter.courses).gpa)),
+    metric('Total units', totalUnits(quarter.courses)), metric('Courses', quarter.courses.length));
   for (const summary of view.querySelectorAll('[data-course]')) {
     const course = quarter.courses.find(item => item.id === summary.dataset.course);
     const result = calculateCourse(course.categories, course.extraCredit);
@@ -194,7 +238,7 @@ function render() {
   view.replaceChildren(element('h1', pages.find(page => page.id === active).name, { id: 'view-title' }));
   const quarter = state.quarters.find(item => item.id === active);
   if (quarter) renderQuarter(quarter);
-  else view.append(element('p', 'Add a quarter to start tracking your academic record.'));
+  else renderCumulative();
   refresh();
 }
 

@@ -28,3 +28,34 @@ export function calculateCourse(categories, extraCredit = 0) {
   }
   return result;
 }
+
+export const DEFAULT_GPA = Object.freeze({
+  'A+': 4, A: 4, 'A-': 3.7, 'B+': 3.3, B: 3, 'B-': 2.7,
+  'C+': 2.3, C: 2, 'C-': 1.7, D: 1, F: 0,
+});
+export const DEFAULT_THRESHOLDS = Object.freeze({
+  'A+': 97, A: 93, 'A-': 90, 'B+': 87, B: 83, 'B-': 80,
+  'C+': 77, C: 73, 'C-': 70, D: 60, F: 0,
+});
+export const LETTERS = Object.keys(DEFAULT_GPA);
+
+export function letterForPercent(percent, thresholds = DEFAULT_THRESHOLDS) {
+  if (!nonnegative(percent)) return '';
+  return LETTERS.find(letter => percent >= thresholds[letter]) ?? '';
+}
+
+export function courseLetter(course) {
+  return letterForPercent(calculateCourse(course.categories, course.extraCredit).final);
+}
+
+export function calculateGpa(courses, scale = DEFAULT_GPA) {
+  let units = 0;
+  let points = 0;
+  for (const course of courses) {
+    const letter = courseLetter(course);
+    if (!Object.hasOwn(scale, letter) || !nonnegative(scale[letter]) || !nonnegative(course.units)) continue;
+    units += course.units;
+    points += course.units * scale[letter];
+  }
+  return { units, gpa: units > 0 ? points / units : null };
+}
