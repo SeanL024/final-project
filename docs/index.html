@@ -34,9 +34,20 @@
       <li><strong>Projected GPA</strong> adds in-progress courses with an explicit projected letter or a valid calculated final letter.</li>
       <li><strong>Planned GPA</strong> adds planned courses with a hypothetical letter. Select <strong>Planned</strong> as the course status, then choose a <strong>Planned letter grade</strong>.</li>
     </ul>
-    <p>Each GPA is weighted by units and shows the units included. Cumulative GPAs display three decimal places and quarterly GPAs display two. Calculations use full precision. A course without an eligible letter contributes no units to that calculation. Changing the units or letter grade of a planned course updates the planned GPA only.</p>
+    <p>Each GPA is weighted by units and shows the units included. Cumulative GPA displays truncate to three decimal places, following UC San Diego’s policy. Quarterly GPAs display two decimal places. Calculations use full precision. A course without an eligible letter contributes no units to that calculation. Changing the units or letter grade of a planned course updates the planned GPA only.</p>
     <h2>Customize grades and back up records</h2>
     <p>Open <strong>Letter grade thresholds</strong> in a course to enter the professor’s scale. Extra credit adds percentage points to the final result. Use <strong>Settings</strong> to change global GPA points or export and import a JSON backup. Records are stored in the browser profile.</p>
+    <h2 id="grading-policies-and-references">Grading Policies and References</h2>
+    <p>GradeTrack is an unofficial, independently developed academic planning tool. Its default GPA scale is based on UC San Diego’s grading system. GPA is a unit-weighted average of applicable letter grade points. Default percentage-to-letter thresholds are illustrative and customizable because UC San Diego leaves percentage cutoffs to instructors.</p>
+    <p>Enter GPA-bearing coursework only. Displayed unit totals describe tracked coursework, which may differ from units earned toward graduation. Blank or unavailable grades contribute no GPA units. An F counts for its units at 0.0 grade points.</p>
+    <p>To estimate your official UC GPA, include only coursework eligible under university policy and account for repeated-course grade replacement yourself. Projected and planned GPAs are hypothetical estimates. Use the official Latin Honors page for current cutoffs and eligibility requirements.</p>
+    <ul>
+      <li>Explains which classes to include and how to compute a unit-weighted GPA. <a href="https://students.ucsd.edu/academics/exams-grades-transcripts/grades/calculate-gpa.html">How to Calculate a Specific GPA</a></li>
+      <li>Lists current honors cutoffs and eligibility rules and explains cumulative GPA truncation. <a href="https://students.ucsd.edu/academics/advising/degrees-diplomas/latin-honors.html">Latin Honors</a></li>
+      <li>Lists grade-point values, grade meanings, and the policy on percentage cutoffs. <a href="https://students.ucsd.edu/academics/exams-grades-transcripts/grades/grading-system.html">Grading System</a></li>
+      <li>Defines grading options, grade points, and GPA treatment. <a href="https://senate.ucsd.edu/Operating-Procedures/Senate-Manual/Regulations/500">Academic Senate Regulation 500 — Grading Policy</a></li>
+      <li>Explains course repetition and when repeated coursework affects GPA. <a href="https://senate.ucsd.edu/Operating-Procedures/Senate-Manual/Regulations/505">Academic Senate Regulation 505 — Repetition of Courses</a></li>
+    </ul>
     <h2>Run locally</h2>
     <p>Clone the source repository and run <code>python3 -m http.server 8000 --bind 127.0.0.1</code> from its root. Then open <a href="http://127.0.0.1:8000/">http://127.0.0.1:8000/</a>.</p>
   </main>

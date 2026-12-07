@@ -1,3 +1,4 @@
+import { formatCumulativeGpa } from './format.mjs';
 import { STORAGE_KEY, blankRecords, parseRecords, demoRecords } from './records.mjs';
 import { calculateCourse, calculateGpa, courseLetter, DEFAULT_GPA, DEFAULT_THRESHOLDS, LETTERS, STATUSES, validThresholds } from './grades.mjs';
 import { createQuarter, createCourse, moveQuarter } from './model.mjs';
@@ -105,7 +106,7 @@ function table(headers) {
   return { wrapper, body: node.createTBody() };
 }
 
-const gpaText = (gpa, decimals) => gpa === null ? '—' : gpa.toFixed(decimals);
+const formatQuarterGpa = gpa => gpa === null ? '—' : gpa.toFixed(2);
 const totalUnits = courses => courses.reduce((total, course) => total + course.units, 0);
 
 const gpaSummaries = [
@@ -114,16 +115,16 @@ const gpaSummaries = [
   ['planned', 'Planned GPA'],
 ];
 
-function gpaMetrics(courses, { compact = false, decimals = 2 } = {}) {
+function gpaMetrics(courses, { compact = false, formatGpa = formatQuarterGpa } = {}) {
   const stats = element('div', '', { class: compact ? 'gpa-summary' : 'metrics overview' });
   for (const [mode, label] of gpaSummaries) {
     const { gpa, units } = calculateGpa(courses, state.gpaScale, mode);
     const unitLabel = `${units} ${mode} ${units === 1 ? 'unit' : 'units'}`;
     if (compact) {
-      stats.append(element('span', `${label} ${gpaText(gpa, decimals)} (${unitLabel})`));
+      stats.append(element('span', `${label} ${formatGpa(gpa)} (${unitLabel})`));
     } else {
       const group = element('div', '', { class: 'metric' });
-      group.append(element('span', label), element('strong', gpaText(gpa, decimals)), element('span', unitLabel));
+      group.append(element('span', label), element('strong', formatGpa(gpa)), element('span', unitLabel));
       stats.append(group);
     }
   }
@@ -132,7 +133,7 @@ function gpaMetrics(courses, { compact = false, decimals = 2 } = {}) {
 
 function renderCumulative() {
   const courses = state.quarters.flatMap(quarter => quarter.courses);
-  view.append(gpaMetrics(courses, { decimals: 3 }));
+  view.append(gpaMetrics(courses, { formatGpa: formatCumulativeGpa }));
   if (!state.quarters.length) {
     const empty = element('div', '', { class: 'empty' });
     empty.append(element('p', 'Add a quarter to start tracking your academic record.'), button('Load demo data', loadDemo));
@@ -151,7 +152,7 @@ function renderCumulative() {
         const points = state.gpaScale[letter];
         const gradeType = course.status === 'in-progress' ? 'projected' : course.status;
         const label = letter && gradeType !== 'completed' ? `${letter} (${gradeType})` : letter;
-        for (const value of [course.name, course.units, label || '—', points?.toFixed(2) ?? '—', STATUSES[course.status]]) {
+        for (const value of [course.name, course.units, label || '—', points?.toFixed(1) ?? '—', STATUSES[course.status]]) {
           row.insertCell().textContent = value;
         }
       }
@@ -409,6 +410,11 @@ async function importRecords(input, dialog) {
   }
 }
 
+function editableGradePoints(points) {
+  const display = points.toFixed(1);
+  return Number(display) === points ? display : String(points);
+}
+
 const settings = document.querySelector('#settings');
 settings.hidden = false;
 
@@ -418,7 +424,7 @@ settings.addEventListener('click', () => {
   const fields = element('div', '', { class: 'scale' });
   const inputs = LETTERS.map(letter => {
     const input = element('input', '', { type: 'number', min: '0', step: 'any', required: '' });
-    input.value = state.gpaScale[letter];
+    input.value = editableGradePoints(state.gpaScale[letter]);
     const label = element('label', letter);
     label.append(input);
     fields.append(label);
@@ -426,7 +432,7 @@ settings.addEventListener('click', () => {
   });
   const save = element('button', 'Save GPA scale', { type: 'submit' });
   form.append(element('h2', 'Settings', { id: 'settings-title' }), element('h3', 'Global GPA scale'), fields,
-    button('Use default values', () => { inputs.forEach((input, index) => { input.value = DEFAULT_GPA[LETTERS[index]]; }); }),
+    button('Use default values', () => { inputs.forEach((input, index) => { input.value = DEFAULT_GPA[LETTERS[index]].toFixed(1); }); }),
     button('Close', () => dialog.close()), save);
   form.addEventListener('submit', event => {
     event.preventDefault();

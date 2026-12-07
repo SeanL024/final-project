@@ -57,11 +57,21 @@ export function courseLetter(course, mode = 'graded') {
 export function calculateGpa(courses, scale = DEFAULT_GPA, mode = 'graded') {
   let units = 0;
   let points = 0;
+  // Keep summation error from accumulating across a long academic record.
+  let unitError = 0;
+  let pointError = 0;
   for (const course of courses) {
     const letter = courseLetter(course, mode);
     if (!Object.hasOwn(scale, letter) || !nonnegative(scale[letter]) || !nonnegative(course.units)) continue;
-    units += course.units;
-    points += course.units * scale[letter];
+    const adjustedUnits = course.units - unitError;
+    const nextUnits = units + adjustedUnits;
+    unitError = (nextUnits - units) - adjustedUnits;
+    units = nextUnits;
+
+    const adjustedPoints = course.units * scale[letter] - pointError;
+    const nextPoints = points + adjustedPoints;
+    pointError = (nextPoints - points) - adjustedPoints;
+    points = nextPoints;
   }
   return { units, gpa: units > 0 ? points / units : null };
 }
