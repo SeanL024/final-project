@@ -105,7 +105,7 @@ function table(headers) {
   return { wrapper, body: node.createTBody() };
 }
 
-const gpaText = gpa => gpa === null ? '—' : gpa.toFixed(2);
+const gpaText = (gpa, decimals) => gpa === null ? '—' : gpa.toFixed(decimals);
 const totalUnits = courses => courses.reduce((total, course) => total + course.units, 0);
 
 const gpaSummaries = [
@@ -114,16 +114,16 @@ const gpaSummaries = [
   ['planned', 'Planned GPA'],
 ];
 
-function gpaMetrics(courses, compact = false) {
+function gpaMetrics(courses, { compact = false, decimals = 2 } = {}) {
   const stats = element('div', '', { class: compact ? 'gpa-summary' : 'metrics overview' });
   for (const [mode, label] of gpaSummaries) {
     const { gpa, units } = calculateGpa(courses, state.gpaScale, mode);
     const unitLabel = `${units} ${mode} ${units === 1 ? 'unit' : 'units'}`;
     if (compact) {
-      stats.append(element('span', `${label} ${gpaText(gpa)} (${unitLabel})`));
+      stats.append(element('span', `${label} ${gpaText(gpa, decimals)} (${unitLabel})`));
     } else {
       const group = element('div', '', { class: 'metric' });
-      group.append(element('span', label), element('strong', gpaText(gpa)), element('span', unitLabel));
+      group.append(element('span', label), element('strong', gpaText(gpa, decimals)), element('span', unitLabel));
       stats.append(group);
     }
   }
@@ -132,7 +132,7 @@ function gpaMetrics(courses, compact = false) {
 
 function renderCumulative() {
   const courses = state.quarters.flatMap(quarter => quarter.courses);
-  view.append(gpaMetrics(courses));
+  view.append(gpaMetrics(courses, { decimals: 3 }));
   if (!state.quarters.length) {
     const empty = element('div', '', { class: 'empty' });
     empty.append(element('p', 'Add a quarter to start tracking your academic record.'), button('Load demo data', loadDemo));
@@ -142,7 +142,7 @@ function renderCumulative() {
   for (const quarter of state.quarters) {
     const group = element('section', '', { class: 'quarter-group' });
     group.append(element('h2', quarter.name));
-    group.append(gpaMetrics(quarter.courses, true), element('p', `${totalUnits(quarter.courses)} total units`));
+    group.append(gpaMetrics(quarter.courses, { compact: true }), element('p', `${totalUnits(quarter.courses)} total units`));
     if (quarter.courses.length) {
       const grid = table(['Course name', 'Units', 'Letter grade', 'GPA points', 'Course status']);
       for (const course of quarter.courses) {
